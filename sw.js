@@ -32,7 +32,8 @@ const SHELL = [
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => Promise.all(SHELL.map(url => cache.add(url).catch(() => {}))))
+      .then(cache => Promise.all(SHELL.map(url => cache.add(url).catch(err =>
+        console.error("Offline cache: could not store " + url + " - the app may not work offline until it is reloaded online", err)))))
       .then(() => self.skipWaiting())
   );
 });

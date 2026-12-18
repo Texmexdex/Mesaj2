@@ -29,9 +29,16 @@ const CACHE_MAX = 400;
 
 /* ── Cache ────────────────────────────────────────────────────────────────── */
 
+let cacheWarned = false;
+function warnCacheOnce(what, err) {
+  if (cacheWarned) return;
+  cacheWarned = true;
+  console.warn("Translation cache " + what + " - saved translations won't be reused or kept between visits", err);
+}
+
 function loadCache() {
   try { return JSON.parse(localStorage.getItem(CACHE_KEY)) || {}; }
-  catch { return {}; }
+  catch (err) { warnCacheOnce("could not be read", err); return {}; }
 }
 
 function saveCache(cache) {
@@ -41,7 +48,7 @@ function saveCache(cache) {
       for (const k of keys.slice(0, keys.length - CACHE_MAX)) delete cache[k];
     }
     localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
-  } catch { /* private browsing / quota full — not worth failing over */ }
+  } catch (err) { warnCacheOnce("could not be saved (private browsing / quota full?)", err); }
 }
 
 /* ── Public API ───────────────────────────────────────────────────────────── */

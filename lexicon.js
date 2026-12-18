@@ -428,6 +428,8 @@ const EMOJI_KEYS = Object.keys(SLANG).filter(k => /\p{Extended_Pictographic}/u.t
  * simply left for the translator. Degrading is correct here — a missing gloss
  * is a much smaller failure than a corrupted sentence.
  */
+const LEXICON_SKIPPED = [];   // rules the regex engine rejected; app.js reports them
+
 const CONTEXTUAL_RULES = (() => {
   const rules = [];
   for (const c of CONTEXTUAL) {
@@ -441,7 +443,11 @@ const CONTEXTUAL_RULES = (() => {
         else if (c.end)  src += `(?=[\\s.,!?]*$)`;
       }
       rules.push({ ...c, re: new RegExp(src, "gi") });
-    } catch { /* no lookbehind support — skip this rule */ }
+    } catch (err) {
+      // no lookbehind support — skip this rule, but say so
+      LEXICON_SKIPPED.push({ term: c.term, error: String(err && err.message || err) });
+      console.warn("Contextual slang rule skipped (regex not supported here):", c.term, err);
+    }
   }
   return rules;
 })();
@@ -463,7 +469,11 @@ const NORMALIZE_CONTEXTUAL_RULES = (() => {
           `(?<![\\p{L}\\p{N}])${c.from}(?=\\s+(?:${c.before})(?![\\p{L}\\p{N}]))`,
           "giu")
       });
-    } catch { /* no lookbehind support */ }
+    } catch (err) {
+      // no lookbehind support — skip this rule, but say so
+      LEXICON_SKIPPED.push({ term: c.from, error: String(err && err.message || err) });
+      console.warn("Contraction rule skipped (regex not supported here):", c.from, err);
+    }
   }
   return rules;
 })();
@@ -668,7 +678,7 @@ function getLexiconList() {
 
 if (typeof module !== "undefined") {
   module.exports = {
-    NORMALIZE, NORMALIZE_CONTEXTUAL, CLEANUP, SLANG, CONTEXTUAL, CONTEXTUAL_OK,
+    NORMALIZE, NORMALIZE_CONTEXTUAL, CLEANUP, SLANG, CONTEXTUAL, CONTEXTUAL_OK, LEXICON_SKIPPED,
     normalizeText, protectSlang, restoreSlang, getLexiconList, guessDirection,
     isSlangOnly
   };

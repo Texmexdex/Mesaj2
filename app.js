@@ -565,7 +565,11 @@ if (NATIVE) {
 function readSharedText() {
   let params;
   try { params = new URLSearchParams(location.search); }
-  catch { return null; }
+  catch (err) {
+    console.error("Could not read the shared message from the address", err);
+    showError("A message was shared into the app but could not be read (" + (err && err.message || err) + "). Paste it in instead.");
+    return null;
+  }
 
   const shared = [params.get("text"), params.get("title"), params.get("url")]
     .filter(Boolean)
@@ -579,6 +583,13 @@ function readSharedText() {
 }
 
 setDirection("en|ht");
+
+// Some lexicon rules need regex lookbehind; on engines without it they are
+// skipped (see lexicon.js). Say so instead of quietly translating worse.
+if (typeof LEXICON_SKIPPED !== "undefined" && LEXICON_SKIPPED.length) {
+  showError(LEXICON_SKIPPED.length + " slang rules are switched off because this browser can't run them (" +
+    LEXICON_SKIPPED[0].error + "). Translations may miss some slang - updating the browser / Android System WebView fixes it.");
+}
 
 const shared = readSharedText();
 if (shared) {
